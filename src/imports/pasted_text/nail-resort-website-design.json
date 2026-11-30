@@ -1,0 +1,499 @@
+Create a world-class luxury nail salon website for a premium beauty brand called The Nail Resort.
+
+The website should immediately communicate luxury, trust, elegance, femininity, professionalism, comfort, and premium craftsmanship. Every screen should feel expensive, refined, and emotionally welcoming.
+
+Overall Design Direction
+
+Design style:
+
+Ultra Premium
+Luxury Beauty Brand
+Minimal
+Modern
+Editorial Layout
+Apple-inspired spacing
+Dior / Chanel beauty aesthetic
+Smooth rounded corners
+Soft shadows
+Premium typography
+Glassmorphism used subtly
+Large elegant imagery
+Beautiful whitespace
+Highly responsive
+Mobile-first
+Accessibility friendly
+
+The experience should feel effortless and intuitive for users of all ages.
+
+Brand Identity
+
+Business Name:
+
+The Nail Resort
+
+Tagline:
+
+Where Luxury Meets Self-Care
+
+Brand Personality:
+
+Elegant
+Feminine
+Soft
+Warm
+Luxury
+Calm
+Premium
+Trustworthy
+Clean
+Professional
+Color Palette
+
+Primary
+
+White (#FFFFFF)
+
+Blush Pink (#F8E8EC)
+
+Black (#111111)
+
+Accent
+
+Luxury Gold (#C8A44D)
+
+Background
+
+Very Light Cream (#FCFAF8)
+
+Success
+
+Soft Sage Green
+
+Typography
+
+Headings
+
+Playfair Display
+
+or
+
+Cormorant Garamond
+
+Body
+
+Inter
+
+Buttons
+
+Poppins Medium
+
+Large headings
+
+Elegant serif typography
+
+Website Structure
+Home
+
+Hero Section
+
+Full-screen luxury hero
+
+Large lifestyle image of beautiful luxury nails.
+
+Headline:
+
+Luxury Nail Experiences Crafted Around You
+
+Subheading:
+
+At The Nail Resort, self-care is more than a routine. Every appointment is designed to leave you feeling confident, comfortable, and cared for.
+
+Primary CTA
+
+Book Appointment
+
+Secondary CTA
+
+View Services
+
+Smooth fade animation.
+
+Floating WhatsApp button.
+
+About
+
+Luxury split layout.
+
+Large portrait of the nail artist.
+
+Story:
+
+The Nail Resort believes self-care is more than just a routine. It is comfort, trust, and an experience.
+
+Every appointment is crafted to leave every client feeling confident with nails that are beautifully designed.
+
+The artist is passionate about comfort, quality, hygiene, precision and emotional safety.
+
+We don't simply create beautiful nails.
+
+We create experiences worth returning for.
+
+Add elegant timeline animations.
+
+Why Choose Us
+
+Premium icon cards.
+
+Quality
+
+Luxury Experience
+
+Precision
+
+Safe Environment
+
+Hygiene
+
+Comfort
+
+Personal Attention
+
+Long Lasting Results
+
+Services
+
+Create premium service cards.
+
+Each card contains
+
+Luxury image
+
+Service name
+
+Starting price
+
+Book Now button
+
+Services
+
+Gel Extensions
+
+From ₦12,000
+
+Builder Gel Systems
+
+Soft Gel
+
+From ₦16,000
+
+Hard Gel
+
+From ₦20,000
+
+Polygel
+
+From ₦20,000
+
+Acrylic Extensions
+
+From ₦20,000
+
+Overlay
+
+From ₦16,000
+
+Refills
+
+Acrylic Toes
+
+₦10,000
+
+Soak Off
+
+₦4,000
+
+Show note
+
+Prices vary depending on length, design and accessories.
+
+Hover animation.
+
+Gallery
+
+Luxury Pinterest-style masonry gallery.
+
+Rounded images.
+
+Category filter.
+
+Before & After.
+
+Nail Art.
+
+Luxury Sets.
+
+Bridal.
+
+Natural Nails.
+
+Minimal Nails.
+
+Each image opens in a fullscreen lightbox.
+
+Booking System
+
+Recreate the booking flow and user experience from:
+
+https://luxurybeautystudio.netlify.app/
+
+Use the same appointment workflow and overall UX pattern while redesigning it to match The Nail Resort branding.
+
+Booking flow should include:
+
+Select Service
+Choose Nail Length (where applicable)
+Choose Date
+Choose Available Time
+Enter Full Name
+Phone Number
+Email
+Notes / Special Requests
+Deposit Notice
+Booking Confirmation
+
+Allow both:
+
+WhatsApp Booking
+Online Appointment Booking
+
+The booking experience should feel premium, fast, clean, and mobile-friendly.
+
+Testimonials
+
+Elegant cards.
+
+5-star ratings.
+
+Luxury client reviews.
+
+Soft fade animation.
+
+Policies
+
+Beautiful accordion layout.
+
+Appointment Policy
+
+Arrival Policy
+
+Cancellation
+
+No Show
+
+Payment
+
+Refund
+
+Repairs
+
+Inspiration Photos
+
+Use luxury icons.
+
+Business Information
+
+Contact section.
+
+Phone
+
+07065614650
+
+Email
+
+chidimmacodlins@gmail.com
+
+Address
+
+86 Ada George Road
+
+Adjacent Royal Dynasty Filling Station
+
+Port Harcourt
+
+(Remark in the design that this address should be easily editable.)
+
+Business Hours
+
+Monday
+
+Closed
+
+Tuesday
+
+Closed
+
+Wednesday
+
+8AM – 6PM
+
+Thursday
+
+8AM – 6PM
+
+Friday
+
+8AM – 6PM
+
+Saturday
+
+8AM – 6PM
+
+Sunday
+
+On Request
+
+Google Map embed placeholder.
+
+Social Media
+
+Instagram
+
+TikTok
+
+WhatsApp
+
+Elegant icon buttons.
+
+Footer
+
+Luxury minimalist footer.
+
+Navigation
+
+Contact
+
+Policies
+
+Instagram
+
+TikTok
+
+WhatsApp
+
+Copyright
+
+© The Nail Resort
+
+Designed with elegance.
+
+Animations
+
+Very smooth.
+
+Luxury.
+
+Apple-quality.
+
+Fade Up
+
+Scale
+
+Parallax
+
+Hover Lift
+
+Blur Reveal
+
+Luxury page transitions
+
+Soft button ripple
+
+Image zoom
+
+Floating elements
+
+Components
+
+Design reusable components for:
+
+Buttons
+
+Navigation
+
+Cards
+
+Testimonials
+
+Booking Form
+
+Gallery
+
+Accordion
+
+Footer
+
+Social Buttons
+
+Pricing Cards
+
+Service Cards
+
+Mobile Navigation
+
+Sticky Navigation
+
+UX Requirements
+Extremely easy to navigate
+Fast loading
+Mobile-first responsive
+Accessible typography and color contrast
+Large tap targets
+Clear call-to-action buttons
+Sticky navigation
+Floating WhatsApp button
+Smooth scrolling
+Back-to-top button
+SEO Considerations
+
+Prepare layouts that support:
+
+H1/H2 heading hierarchy
+Meta title and description placement
+Open Graph preview
+Structured data for local business
+Image alt text
+Fast performance
+Future Expansion
+
+Design the system so it can later support:
+
+Online payments
+Gift cards
+Membership plans
+Loyalty rewards
+Client dashboard
+Appointment history
+Admin booking management
+Email confirmations
+SMS reminders
+Blog
+Online shop for nail products
+Final Deliverables
+
+Create a complete high-fidelity design system and responsive layouts for:
+
+Desktop (1440px)
+Tablet (768px)
+Mobile (390px)
+
+Include:
+
+Design tokens (colors, spacing, typography)
+Auto Layout throughout
+Components and variants
+Interactive prototype
+Responsive constraints
+Premium micro-interactions
+Developer-ready organization
+
+The final result should rival the quality of premium beauty brands and feel like a modern luxury digital experience that encourages visitors to trust the brand, book appointments effortlessly, and return regularly.

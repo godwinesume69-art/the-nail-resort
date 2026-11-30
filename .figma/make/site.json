@@ -1,0 +1,17 @@
+{
+  "title": "The Nail Resort | Luxury Nail Artistry",
+  "description": "Discover luxury nail artistry and book your appointment at The Nail Resort in Port Harcourt.",
+  "robots": {
+    "index": true
+  },
+  "icons": {
+    "icon": "/thenailresort-logo.png"
+  },
+  "openGraph": {
+    "image": "/thenailresort-logo.png"
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
