@@ -54,9 +54,34 @@ export function parseCreateBookingRequest(value: unknown): CreateBookingRequest 
   const serviceId = requireText(value.serviceId, 'service', 100)
   const menuItemId = value.menuItemId === undefined || value.menuItemId === null
     ? undefined
-    : requireText(value.menuItemId, 'menu item', 24)
+    : requireText(value.menuItemId, 'menu item', 24).toLowerCase()
   if (menuItemId && !/^[a-f\d]{24}$/i.test(menuItemId)) {
     throw new ApiError(400, 'INVALID_MENU_ITEM', 'Select a valid service from the studio menu.')
+  }
+  let selectedServices: CreateBookingRequest['selectedServices']
+  if (value.selectedServices !== undefined) {
+    if (!Array.isArray(value.selectedServices) || value.selectedServices.length === 0 || value.selectedServices.length > 30) {
+      throw new ApiError(400, 'INVALID_MENU_ITEM', 'Select at least one service from the studio menu.')
+    }
+    selectedServices = value.selectedServices.map((selectedService) => {
+      if (!isRecord(selectedService)) {
+        throw new ApiError(400, 'INVALID_MENU_ITEM', 'Select valid services from the studio menu.')
+      }
+      const selectedId = requireText(selectedService.menuItemId, 'menu item', 24).toLowerCase()
+      if (!/^[a-f\d]{24}$/i.test(selectedId)) {
+        throw new ApiError(400, 'INVALID_MENU_ITEM', 'Select a valid service from the studio menu.')
+      }
+      return { menuItemId: selectedId }
+    })
+    if (new Set(selectedServices.map((item) => item.menuItemId)).size !== selectedServices.length) {
+      throw new ApiError(400, 'INVALID_MENU_ITEM', 'A service can only be selected once.')
+    }
+    if (menuItemId && selectedServices[0].menuItemId !== menuItemId) {
+      throw new ApiError(400, 'INVALID_MENU_ITEM', 'The primary service must match the first selected service.')
+    }
+  }
+  if (!menuItemId && !selectedServices?.length) {
+    throw new ApiError(400, 'INVALID_MENU_ITEM', 'Select at least one service from the studio menu.')
   }
   const lengthId = value.lengthId === undefined || value.lengthId === null
     ? undefined
@@ -91,6 +116,7 @@ export function parseCreateBookingRequest(value: unknown): CreateBookingRequest 
   return {
     bookingId,
     ...(menuItemId ? { menuItemId } : {}),
+    ...(selectedServices ? { selectedServices } : {}),
     customer,
     appointment: { date, startTime, endTime, timezone },
     serviceId,

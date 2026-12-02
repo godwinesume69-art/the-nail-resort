@@ -7,9 +7,29 @@ export interface BookingCustomer {
   email: string
 }
 
+export interface SelectedServiceRequest {
+  menuItemId: string
+  serviceId?: string
+  service?: string
+  lengthId?: string
+  length?: string
+  price?: number
+}
+
+export interface BookingSelectedService {
+  menuItemId: string | null
+  serviceId: string
+  service: string
+  lengthId?: string
+  length: string
+  price: number
+  refillDiscount?: number
+}
+
 export interface CreateBookingRequest {
   bookingId: string
   menuItemId?: string
+  selectedServices?: SelectedServiceRequest[]
   customer: BookingCustomer
   appointment: {
     date: string
@@ -45,6 +65,7 @@ export interface BookingPublicRecord {
   }
   service: string
   length: string
+  selectedServices?: BookingSelectedService[]
   addOns: string[]
   total: number
   deposit: number

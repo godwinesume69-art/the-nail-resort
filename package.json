@@ -9,7 +9,7 @@
     "setup:admin": "node scripts/setup-admin.mjs",
     "build": "vite build && npm run build:server",
     "build:server": "tsc --project tsconfig.server.json",
-    "test:server": "tsx --test server/config/environment.test.ts server/errors.test.ts server/services/availability.test.ts server/services/menuImages.test.ts server/services/bookingPricing.test.ts server/services/bookingRecords.test.ts server/services/bookingVerification.test.ts server/services/priceMenu.test.ts server/validation/bookings.test.ts server/routes/admin.test.ts",
+    "test:server": "tsx --test server/config/environment.test.ts server/errors.test.ts server/services/availability.test.ts server/services/menuImages.test.ts server/services/bookingPricing.test.ts server/services/bookingRecords.test.ts server/services/bookingVerification.test.ts server/services/priceMenu.test.ts server/services/homepageContent.test.ts server/validation/bookings.test.ts server/validation/schedule.test.ts server/routes/admin.test.ts",
     "start:api": "node build/server/index.js",
     "preview": "vite preview",
     "format": "oxfmt"

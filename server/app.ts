@@ -3,6 +3,7 @@ import adminRouter from './routes/admin.js'
 import availabilityRouter from './routes/availability.js'
 import bookingsRouter from './routes/bookings.js'
 import menuRouter from './routes/menu.js'
+import homepageRouter from './routes/homepage.js'
 import { safeErrorResponse } from './errors.js'
 import { createRateLimiter } from './middleware/rateLimit.js'
 
@@ -52,6 +53,7 @@ app.use((request, response, next) => {
 app.use(express.json({ limit: '32kb', strict: true }))
 app.get('/api/health', (_request, response) => response.json({ status: 'ok' }))
 app.use('/api/availability', availabilityRouter)
+app.use('/api/homepage', homepageRouter)
 app.use('/api/menu', menuRouter)
 app.use('/api/bookings', createRateLimiter({
   limit: 20,

@@ -33,6 +33,19 @@ export function toPublicBooking(document: HydratedDocument<BookingDocument>): Bo
     },
     service: document.service,
     length: document.length,
+    ...(document.selectedServices?.length
+      ? {
+          selectedServices: document.selectedServices.map((item) => ({
+            menuItemId: item.menuItemId ?? null,
+            serviceId: item.serviceId,
+            service: item.service,
+            ...(item.lengthId ? { lengthId: item.lengthId } : {}),
+            length: item.length,
+            price: item.price,
+            ...(item.refillDiscount ? { refillDiscount: item.refillDiscount } : {}),
+          })),
+        }
+      : {}),
     addOns: document.addOns,
     total: document.total,
     deposit: document.deposit,

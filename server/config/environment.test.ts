@@ -46,18 +46,22 @@ test('booking configuration reports the missing or invalid studio setting', () =
     )
 
     process.env.STUDIO_TIMEZONE = 'Not/A_Timezone'
-    process.env.APPOINTMENT_DURATION_MINUTES = '60'
     assert.throws(
       () => getAvailabilityConfiguration(),
       (error: unknown) => error instanceof ConfigurationError && error.message.includes('STUDIO_TIMEZONE'),
     )
 
     process.env.STUDIO_TIMEZONE = 'Africa/Lagos'
-    process.env.APPOINTMENT_DURATION_MINUTES = 'not-a-duration'
-    assert.throws(
-      () => getAvailabilityConfiguration(),
-      (error: unknown) =>
-        error instanceof ConfigurationError && error.message.includes('APPOINTMENT_DURATION_MINUTES'),
+    process.env.APPOINTMENT_DURATION_MINUTES = '60'
+    assert.deepEqual(
+      getAvailabilityConfiguration(),
+      {
+        timezone: 'Africa/Lagos',
+        durationMinutes: 120,
+        opensAt: '07:00',
+        closesAt: '19:00',
+        workingDays: [1, 2, 3, 4, 5, 6],
+      },
     )
   })
 })

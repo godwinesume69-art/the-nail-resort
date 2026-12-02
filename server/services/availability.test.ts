@@ -1,16 +1,17 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import BookingModel from "../models/Booking.js"
-import { STUDIO_HOURS } from "../config/studioHours.js"
 import {
   generateAvailableSlots,
   getOccupiedBookingsFilter,
 } from "./availability.js"
 
 const configuration = {
-  ...STUDIO_HOURS,
   timezone: "Africa/Lagos",
-  durationMinutes: 60,
+  durationMinutes: 120,
+  opensAt: "07:00",
+  closesAt: "19:00",
+  workingDays: [1, 2, 3, 4, 5, 6],
 }
 
 test("generates configured appointment slots Monday through Saturday, but not Sunday", () => {
@@ -25,11 +26,14 @@ test("generates configured appointment slots Monday through Saturday, but not Su
     "2026-12-05",
   ]) {
     const slots = generateAvailableSlots(date, configuration, [], now)
-    assert.equal(slots.length, 10, date)
-    assert.equal(slots[0].start, `${date}T07:00:00.000Z`, date)
+    assert.deepEqual(
+      slots.map((slot) => slot.start),
+      [6, 8, 10, 12, 14, 16].map((hour) => `${date}T${String(hour).padStart(2, "0")}:00:00.000Z`),
+      date,
+    )
+    assert.equal(slots.length, 6, date)
     assert.equal(slots[0].end, `${date}T08:00:00.000Z`, date)
-    assert.equal(slots.at(-1)?.start, `${date}T16:00:00.000Z`, date)
-    assert.equal(slots.at(-1)?.end, `${date}T17:00:00.000Z`, date)
+    assert.equal(slots.at(-1)?.end, `${date}T18:00:00.000Z`, date)
   }
 
   assert.deepEqual(
@@ -46,17 +50,17 @@ test("does not offer slots overlapping a paid or confirmed booking", () => {
     [
       {
         appointment: {
-          startTime: new Date(`${date}T07:00:00.000Z`),
-          endTime: new Date(`${date}T08:00:00.000Z`),
+          startTime: new Date(`${date}T08:00:00.000Z`),
+          endTime: new Date(`${date}T10:00:00.000Z`),
         },
       },
     ],
     Date.parse("2026-11-29T00:00:00.000Z"),
   )
 
-  assert.equal(slots.length, 9)
+  assert.equal(slots.length, 5)
   assert.equal(
-    slots.some((slot) => slot.start === `${date}T07:00:00.000Z`),
+    slots.some((slot) => slot.start === `${date}T08:00:00.000Z`),
     false,
   )
 })
@@ -69,10 +73,54 @@ test("uses the configured appointment duration when generating slots", () => {
     Date.parse("2026-11-29T00:00:00.000Z"),
   )
 
-  assert.equal(slots.length, 20)
-  assert.equal(slots[0].end, "2026-11-30T07:30:00.000Z")
-  assert.equal(slots.at(-1)?.start, "2026-11-30T16:30:00.000Z")
-  assert.equal(slots.at(-1)?.end, "2026-11-30T17:00:00.000Z")
+  assert.equal(slots.length, 24)
+  assert.equal(slots[0].end, "2026-11-30T06:30:00.000Z")
+  assert.equal(slots.at(-1)?.start, "2026-11-30T17:30:00.000Z")
+  assert.equal(slots.at(-1)?.end, "2026-11-30T18:00:00.000Z")
+})
+
+test("a closed date overrides a normally open weekday", () => {
+  const slots = generateAvailableSlots(
+    "2026-12-07",
+    configuration,
+    [],
+    Date.parse("2026-11-29T00:00:00.000Z"),
+    { closed: true },
+  )
+
+  assert.deepEqual(slots, [])
+})
+
+test("an explicitly reopened Sunday uses the default opening hours", () => {
+  const slots = generateAvailableSlots(
+    "2026-12-06",
+    configuration,
+    [],
+    Date.parse("2026-11-29T00:00:00.000Z"),
+    { closed: false },
+  )
+
+  assert.equal(slots.length, 6)
+  assert.equal(slots[0].start, "2026-12-06T06:00:00.000Z")
+})
+
+test("a blocked period removes overlapping slots and removing it restores them", () => {
+  const date = "2026-12-10"
+  const now = Date.parse("2026-11-29T00:00:00.000Z")
+  const blockedSlots = generateAvailableSlots(
+    date,
+    configuration,
+    [],
+    now,
+    { blockedPeriods: [{ startTime: "13:00", endTime: "17:00" }] },
+  )
+  const reopenedSlots = generateAvailableSlots(date, configuration, [], now)
+
+  assert.equal(blockedSlots.length, 4)
+  assert.equal(blockedSlots.some((slot) => slot.start === `${date}T12:00:00.000Z`), false)
+  assert.equal(blockedSlots.some((slot) => slot.start === `${date}T14:00:00.000Z`), false)
+  assert.equal(reopenedSlots.length, 6)
+  assert.equal(reopenedSlots.some((slot) => slot.start === `${date}T12:00:00.000Z`), true)
 })
 
 test("queries only paid or confirmed bookings and can exclude the booking being confirmed", () => {

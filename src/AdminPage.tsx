@@ -6,6 +6,8 @@ import type {
 } from './types/booking'
 import { formatNaira } from './data/services'
 import AdminPriceMenu from './AdminPriceMenu'
+import AdminSchedule from './AdminSchedule'
+import AdminHomepageContent from './AdminHomepageContent'
 import {
   AdminBookingDetails,
   AdminBookingVerification,
@@ -44,8 +46,9 @@ export default function AdminPage({ onExit }: { onExit: () => void }) {
   const [search, setSearch] = useState('')
   const [loadingBookings, setLoadingBookings] = useState(false)
   const [bookingError, setBookingError] = useState('')
+  const [deletingBookingId, setDeletingBookingId] = useState('')
   const [activeAction, setActiveAction] = useState<AdminAction | null>(null)
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'bookings' | 'verify' | 'menu'>('dashboard')
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'bookings' | 'verify' | 'menu' | 'schedule' | 'homepage'>('dashboard')
 
   const selectedBooking = bookings.find((booking) => booking.bookingId === selectedBookingId) ?? null
 
@@ -182,6 +185,31 @@ export default function AdminPage({ onExit }: { onExit: () => void }) {
     }
   }
 
+  const deleteCompletedBooking = async (booking: AdminBookingRecord) => {
+    if (!window.confirm(`Permanently delete completed booking ${booking.bookingId}? This cannot be undone.`)) return
+    setDeletingBookingId(booking.bookingId)
+    setBookingError('')
+    try {
+      const response = await fetch(`/api/admin/bookings/${encodeURIComponent(booking.bookingId)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      })
+      if (!response.ok) throw new Error(await readError(response, 'The completed booking could not be deleted.'))
+      setBookings((current) => current.filter((item) => item.bookingId !== booking.bookingId))
+      setStats((current) => ({
+        ...current,
+        total: Math.max(0, current.total - 1),
+        completed: Math.max(0, current.completed - 1),
+      }))
+      setSelectedBookingId((current) => current === booking.bookingId ? '' : current)
+      await loadBookings()
+    } catch (error) {
+      setBookingError(error instanceof Error ? error.message : 'The completed booking could not be deleted.')
+    } finally {
+      setDeletingBookingId('')
+    }
+  }
+
   if (checkingSession) {
     return (
       <main className="studio-admin-shell">
@@ -232,7 +260,14 @@ export default function AdminPage({ onExit }: { onExit: () => void }) {
       <header className="studio-admin-header">
         <div>
           <p className="eyebrow">THE NAIL RESORT · STUDIO</p>
-          <h1>{activeTab === 'dashboard' ? 'Dashboard' : activeTab === 'bookings' ? 'Bookings' : activeTab === 'verify' ? 'Verify booking' : 'Price menu'}</h1>
+          <h1>
+            {activeTab === 'dashboard' ? 'Dashboard'
+              : activeTab === 'bookings' ? 'Bookings'
+                : activeTab === 'verify' ? 'Verify booking'
+                  : activeTab === 'schedule' ? 'Studio schedule'
+                    : activeTab === 'homepage' ? 'Homepage images'
+                      : 'Price menu'}
+          </h1>
         </div>
         <div className="studio-admin-account">
           <span>{adminEmail}</span>
@@ -247,6 +282,8 @@ export default function AdminPage({ onExit }: { onExit: () => void }) {
           ['bookings', 'Bookings'],
           ['verify', 'Verify booking'],
           ['menu', 'Price menu'],
+          ['schedule', 'Studio schedule'],
+          ['homepage', 'Homepage images'],
         ] as const).map(([id, label]) => (
           <button
             type="button"
@@ -321,26 +358,44 @@ export default function AdminPage({ onExit }: { onExit: () => void }) {
               )}
               <div className="studio-admin-booking-list">
                 {bookings.map((booking) => (
-                  <button
-                    className={`studio-admin-booking-item ${booking.bookingId === selectedBookingId ? 'is-selected' : ''}`}
-                    type="button"
-                    key={booking.bookingId}
-                    onClick={() => setSelectedBookingId(booking.bookingId)}
-                    aria-pressed={booking.bookingId === selectedBookingId}
-                  >
-                    <span className="studio-admin-booking-top">
-                      <strong>{booking.customer.name}</strong>
-                      <span className={`studio-admin-status status-${booking.bookingStatus}`}>
-                        {BOOKING_STATUS_LABELS[booking.bookingStatus]}
+                  <div className="studio-admin-booking-entry" key={booking.bookingId}>
+                    <button
+                      className={`studio-admin-booking-item ${booking.bookingId === selectedBookingId ? 'is-selected' : ''}`}
+                      type="button"
+                      onClick={() => setSelectedBookingId(booking.bookingId)}
+                      aria-pressed={booking.bookingId === selectedBookingId}
+                    >
+                      <span className="studio-admin-booking-top">
+                        <strong>{booking.customer.name}</strong>
+                        <span className={`studio-admin-status status-${booking.bookingStatus}`}>
+                          {BOOKING_STATUS_LABELS[booking.bookingStatus]}
+                        </span>
                       </span>
-                    </span>
-                    <span>{booking.appointment.localDate} · {booking.appointment.localTime}</span>
-                    <span className="studio-admin-booking-bottom">
-                      <span>{booking.service} · {booking.length}</span>
-                      <strong>{formatNaira(booking.total)}</strong>
-                    </span>
-                    <span className="studio-admin-booking-id">{booking.bookingId}</span>
-                  </button>
+                      <span>{booking.appointment.localDate} · {booking.appointment.localTime}</span>
+                      <span className="studio-admin-booking-bottom">
+                        <span>
+                          {booking.selectedServices?.length
+                            ? booking.selectedServices.map((item) =>
+                                `${item.service}${item.length !== 'Not applicable' ? ` · ${item.length}` : ''}`,
+                              ).join(', ')
+                            : `${booking.service} · ${booking.length}`}
+                        </span>
+                        <strong>{formatNaira(booking.total)}</strong>
+                      </span>
+                      <span className="studio-admin-booking-id">{booking.bookingId}</span>
+                    </button>
+                    {booking.bookingStatus === 'completed' && (
+                      <button
+                        type="button"
+                        className="studio-admin-delete-booking"
+                        onClick={() => void deleteCompletedBooking(booking)}
+                        disabled={deletingBookingId !== ''}
+                        aria-label={`Delete completed booking ${booking.bookingId}`}
+                      >
+                        {deletingBookingId === booking.bookingId ? 'Deleting…' : 'Delete'}
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
               <p className="studio-admin-list-note">Showing up to 150 matching requests.</p>
@@ -369,6 +424,8 @@ export default function AdminPage({ onExit }: { onExit: () => void }) {
       )}
 
       {activeTab === 'menu' && <AdminPriceMenu />}
+      {activeTab === 'schedule' && <AdminSchedule />}
+      {activeTab === 'homepage' && <AdminHomepageContent />}
     </main>
   )
 }

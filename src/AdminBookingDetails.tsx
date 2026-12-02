@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { AdminBookingRecord, BookingStatus, DepositStatus } from './types/booking'
-import { formatNaira } from './data/services'
+import { DESIGN_OPTIONS, formatNaira } from './data/services'
 
 export type AdminAction = 'confirm_deposit' | 'confirm_booking' | 'mark_completed' | 'cancel'
 
@@ -37,6 +37,8 @@ export function AdminBookingDetails({
   verification = false,
 }: AdminBookingDetailsProps) {
   const [actionError, setActionError] = useState('')
+  const designLabels = booking.designIds.map((id) => DESIGN_OPTIONS.find((item) => item.id === id)?.label)
+  const otherAddOns = booking.addOns.filter((addOn) => !designLabels.includes(addOn))
 
   const runAction = async (action: AdminAction) => {
     if (action === 'cancel' && !window.confirm(`Cancel booking ${booking.bookingId}?`)) return
@@ -64,9 +66,41 @@ export function AdminBookingDetails({
         <div><dt>Email</dt><dd><a href={`mailto:${booking.customer.email}`}>{booking.customer.email}</a></dd></div>
         <div><dt>Appointment</dt><dd>{booking.appointment.localDate}<br />{booking.appointment.localTime}</dd></div>
         <div><dt>Timezone</dt><dd>{booking.timezone}</dd></div>
-        <div><dt>Service</dt><dd>{booking.service}</dd></div>
-        <div><dt>Length / Type</dt><dd>{booking.length}{booking.refill ? ' · Refill' : ''}</dd></div>
-        <div><dt>Add-ons</dt><dd>{booking.addOns.length ? booking.addOns.join(', ') : 'None'}</dd></div>
+        <div>
+          <dt>Services</dt>
+          <dd>
+            {booking.selectedServices?.length
+              ? booking.selectedServices.map((item) => (
+                  <div key={item.menuItemId ?? `${item.service}-${item.length}`}>
+                    {item.service}{item.length !== 'Not applicable' ? ` — ${item.length}` : ''}
+                    {` — ${formatNaira(item.price - (item.refillDiscount ?? 0))}`}
+                  </div>
+                ))
+              : booking.service}
+          </dd>
+        </div>
+        {!booking.selectedServices?.length && (
+          <div><dt>Length / Type</dt><dd>{booking.length}{booking.refill ? ' · Refill' : ''}</dd></div>
+        )}
+        {booking.selectedServices?.length && booking.refill && (
+          <div><dt>Refill</dt><dd>Discount applied to services with length options</dd></div>
+        )}
+        <div>
+          <dt>Design</dt>
+          <dd>
+            {booking.designIds.length
+              ? booking.designIds.map((id) => {
+                  const design = DESIGN_OPTIONS.find((item) => item.id === id)
+                  return (
+                    <div key={id}>
+                      {design ? `${design.label} — ${formatNaira(design.price)}` : id}
+                    </div>
+                  )
+                })
+              : 'None'}
+          </dd>
+        </div>
+        <div><dt>Add-ons</dt><dd>{otherAddOns.length ? otherAddOns.join(', ') : 'None'}</dd></div>
         <div><dt>Total</dt><dd>{formatNaira(booking.total)}</dd></div>
         <div><dt>Deposit</dt><dd>{booking.deposit > 0 ? formatNaira(booking.deposit) : 'Not paid'}</dd></div>
         <div><dt>Deposit status</dt><dd>{DEPOSIT_STATUS_LABELS[booking.depositStatus]}</dd></div>

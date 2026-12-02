@@ -58,14 +58,22 @@ export function formatServiceDuration(minutes: number | null) {
   return `${remainingMinutes} min`
 }
 
-interface PriceMenuListProps {
+type PriceMenuListProps = {
   items: PriceMenuItem[]
-  selectedId?: string
   actionLabel: string
-  onSelect: (item: PriceMenuItem) => void
-}
+} & (
+  | {
+      selectedIds: string[]
+      onToggle: (item: PriceMenuItem) => void
+    }
+  | {
+      onSelect: (item: PriceMenuItem) => void
+    }
+)
 
-export function PriceMenuList({ items, selectedId, actionLabel, onSelect }: PriceMenuListProps) {
+export function PriceMenuList(props: PriceMenuListProps) {
+  const { items, actionLabel } = props
+  const selectedIds = 'selectedIds' in props ? props.selectedIds : []
   const groups = items.reduce<Record<string, PriceMenuItem[]>>((result, item) => {
     const group = result[item.category] ?? []
     group.push(item)
@@ -83,15 +91,18 @@ export function PriceMenuList({ items, selectedId, actionLabel, onSelect }: Pric
           </h3>
           <div className="visual-price-rows">
             {categoryItems.map((item) => {
-              const selected = item.id === selectedId
+              const selected = selectedIds.includes(item.id)
               const fallback = getPriceMenuFallbackImage(item.category)
               return (
                 <button
                   type="button"
                   className={`visual-price-row ${selected ? 'is-selected' : ''}`}
                   key={item.id}
-                  onClick={() => onSelect(item)}
-                  aria-pressed={selected}
+                  onClick={() => {
+                    if ('onToggle' in props) props.onToggle(item)
+                    else props.onSelect(item)
+                  }}
+                  aria-pressed={'selectedIds' in props ? selected : undefined}
                   aria-label={`${actionLabel}: ${item.name}, ${formatNaira(item.price)}`}
                 >
                   <img

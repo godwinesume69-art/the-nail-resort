@@ -5,10 +5,10 @@
     "index": true
   },
   "icons": {
-    "icon": "/thenailresort-logo.png"
+    "icon": "/nail-resort-logo.webp"
   },
   "openGraph": {
-    "image": "/thenailresort-logo.png"
+    "image": "/nail-resort-logo.webp"
   },
   "accessibility": {
     "addBypassLinks": false,

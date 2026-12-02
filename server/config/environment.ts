@@ -12,7 +12,6 @@ export class ConfigurationError extends Error {
 
 export function getAvailabilityConfiguration() {
   const timezone = process.env.STUDIO_TIMEZONE?.trim()
-  const durationValue = process.env.APPOINTMENT_DURATION_MINUTES?.trim()
 
   if (!timezone) {
     throw new ConfigurationError(
@@ -20,14 +19,6 @@ export function getAvailabilityConfiguration() {
       'STUDIO_TIMEZONE is required for booking availability. Set it to the studio IANA timezone in the API .env file.',
     )
   }
-  if (!durationValue) {
-    throw new ConfigurationError(
-      'AVAILABILITY_NOT_CONFIGURED',
-      'APPOINTMENT_DURATION_MINUTES is required for booking availability. Set the actual appointment length in the API .env file.',
-    )
-  }
-
-  const durationMinutes = Number(durationValue)
   try {
     new Intl.DateTimeFormat('en-NG', { timeZone: timezone })
   } catch {
@@ -37,16 +28,9 @@ export function getAvailabilityConfiguration() {
     )
   }
 
-  if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 720) {
-    throw new ConfigurationError(
-      'AVAILABILITY_NOT_CONFIGURED',
-      'APPOINTMENT_DURATION_MINUTES must be a whole number from 1 to 720. Correct it in the API .env file.',
-    )
-  }
-
   return {
     timezone,
-    durationMinutes,
+    durationMinutes: 120,
     ...STUDIO_HOURS,
   }
 }

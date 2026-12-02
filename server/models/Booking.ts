@@ -24,6 +24,19 @@ const appointmentSchema = new Schema(
   { _id: false },
 )
 
+const selectedServiceSchema = new Schema(
+  {
+    menuItemId: { type: String, default: null },
+    serviceId: { type: String, required: true },
+    service: { type: String, required: true },
+    lengthId: { type: String, default: null },
+    length: { type: String, required: true },
+    price: { type: Number, required: true, min: 0 },
+    refillDiscount: { type: Number, min: 0, default: 0 },
+  },
+  { _id: false },
+)
+
 const bookingSchema = new Schema(
   {
     bookingId: {
@@ -40,6 +53,7 @@ const bookingSchema = new Schema(
     service: { type: String, required: true },
     lengthId: { type: String, default: null },
     length: { type: String, required: true },
+    selectedServices: { type: [selectedServiceSchema], default: undefined },
     refill: { type: Boolean, required: true, default: false },
     designIds: { type: [String], required: true, default: [] },
     flowerFingers: { type: Number, required: true, min: 0, max: 10, default: 0 },

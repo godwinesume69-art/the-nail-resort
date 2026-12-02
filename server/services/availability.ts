@@ -1,14 +1,36 @@
 import BookingModel from '../models/Booking.js'
+import StudioDateOverrideModel from '../models/StudioDateOverride.js'
 import { getAvailabilityConfiguration } from '../config/environment.js'
 import { ApiError } from '../errors.js'
 import { isValidDateOnly } from '../utils/date.js'
+import { getStudioSchedule } from './studioSchedule.js'
 
-type SlotConfiguration = ReturnType<typeof getAvailabilityConfiguration>
+type SlotConfiguration = Omit<
+  ReturnType<typeof getAvailabilityConfiguration>,
+  'durationMinutes' | 'opensAt' | 'closesAt' | 'workingDays'
+> & {
+  durationMinutes: number
+  opensAt: string
+  closesAt: string
+  workingDays: number[]
+  weeklyHours?: Array<{
+    dayOfWeek: number
+    isOpen: boolean
+    openingTime: string
+    closingTime: string
+  }>
+}
 type ExistingBooking = {
   appointment: {
     startTime: Date
     endTime: Date
   }
+}
+type DateOverride = {
+  closed?: boolean | null
+  openingTime?: string | null
+  closingTime?: string | null
+  blockedPeriods?: Array<{ startTime: string; endTime: string }>
 }
 
 const WEEKDAY_INDEX: Record<string, number> = {
@@ -74,15 +96,30 @@ export function generateAvailableSlots(
   configuration: SlotConfiguration,
   existingBookings: ExistingBooking[],
   now = Date.now(),
+  dateOverride?: DateOverride,
 ) {
-  const { timezone, durationMinutes, opensAt, closesAt, workingDays } = configuration
+  const { timezone, durationMinutes, workingDays } = configuration
   const localNoon = localDateTimeToDate(date, '12:00', timezone)
   const weekday = new Intl.DateTimeFormat('en-US', { timeZone: timezone, weekday: 'short' }).format(localNoon)
   const weekdayIndex = WEEKDAY_INDEX[weekday]
-  if (!workingDays.includes(weekdayIndex as (typeof workingDays)[number])) return []
+  const weeklyHours = configuration.weeklyHours?.find((hours) => hours.dayOfWeek === weekdayIndex)
+  const weeklyIsOpen = weeklyHours?.isOpen ?? workingDays.includes(weekdayIndex as (typeof workingDays)[number])
+  const isOpen = dateOverride?.closed === true
+    ? false
+    : dateOverride?.closed === false
+      ? true
+      : weeklyIsOpen
+  if (!isOpen) return []
 
+  const opensAt = dateOverride?.openingTime || weeklyHours?.openingTime || configuration.opensAt
+  const closesAt = dateOverride?.closingTime || weeklyHours?.closingTime || configuration.closesAt
   const openInstant = localDateTimeToDate(date, opensAt, timezone).getTime()
   const closeInstant = localDateTimeToDate(date, closesAt, timezone).getTime()
+  if (closeInstant <= openInstant) return []
+  const blockedPeriods = (dateOverride?.blockedPeriods ?? []).map((period) => ({
+    start: localDateTimeToDate(date, period.startTime, timezone).getTime(),
+    end: localDateTimeToDate(date, period.endTime, timezone).getTime(),
+  }))
   const durationMs = durationMinutes * 60_000
   const slots: Array<{ start: string; end: string; available: true }> = []
 
@@ -94,7 +131,8 @@ export function generateAvailableSlots(
       const busyEnd = booking.appointment.endTime.getTime()
       return start < busyEnd && end > busyStart
     })
-    if (!overlapsBooking) {
+    const overlapsBlockedPeriod = blockedPeriods.some((period) => start < period.end && end > period.start)
+    if (!overlapsBooking && !overlapsBlockedPeriod) {
       slots.push({
         start: new Date(start).toISOString(),
         end: new Date(end).toISOString(),
@@ -112,9 +150,19 @@ export async function getAvailableSlots(date: string, excludeBookingId?: string)
   }
 
   const configuration = getAvailabilityConfiguration()
-  const existingBookings = await BookingModel.find(
-    getOccupiedBookingsFilter(date, excludeBookingId),
-  ).select('appointment.startTime appointment.endTime')
-
-  return generateAvailableSlots(date, configuration, existingBookings)
+  const [schedule, dateOverride, existingBookings] = await Promise.all([
+    getStudioSchedule(),
+    StudioDateOverrideModel.findOne({ date }).exec(),
+    BookingModel.find(getOccupiedBookingsFilter(date, excludeBookingId))
+      .select('appointment.startTime appointment.endTime'),
+  ])
+  const effectiveConfiguration: SlotConfiguration = {
+    ...configuration,
+    durationMinutes: schedule.appointmentDurationMinutes,
+    opensAt: schedule.defaultOpeningTime,
+    closesAt: schedule.defaultClosingTime,
+    workingDays: schedule.weeklyHours.filter((hours) => hours.isOpen).map((hours) => hours.dayOfWeek),
+    weeklyHours: schedule.weeklyHours,
+  }
+  return generateAvailableSlots(date, effectiveConfiguration, existingBookings, Date.now(), dateOverride ?? undefined)
 }

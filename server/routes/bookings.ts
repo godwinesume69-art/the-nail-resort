@@ -19,13 +19,14 @@ function isSameBookingRequest(
   request: CreateBookingRequest,
 ) {
   if (!existing) return false
-  const sameMenuItem = existing.menuItemId
-    ? existing.menuItemId === request.menuItemId
-    : !request.menuItemId &&
-      existing.serviceId === request.serviceId &&
-      (existing.lengthId ?? undefined) === request.lengthId
+  const existingMenuItemIds = existing.selectedServices?.length
+    ? existing.selectedServices.map((item) => item.menuItemId).filter((id): id is string => Boolean(id))
+    : existing.menuItemId ? [existing.menuItemId] : []
+  const requestedMenuItemIds = request.selectedServices?.map((item) => item.menuItemId) ??
+    (request.menuItemId ? [request.menuItemId] : [])
+  const sameMenuItems = JSON.stringify(existingMenuItemIds) === JSON.stringify(requestedMenuItemIds)
   return (
-    sameMenuItem &&
+    sameMenuItems &&
     existing.customer.name === request.customer.name &&
     existing.customer.phone === request.customer.phone &&
     existing.customer.email === request.customer.email &&
@@ -62,7 +63,7 @@ router.post('/', async (request, response, next) => {
     await connectToDatabase()
     const existing = await BookingModel.findOne({ bookingId: bookingRequest.bookingId })
     if (existing) {
-    if (!isSameBookingRequest(existing, bookingRequest)) {
+      if (!isSameBookingRequest(existing, bookingRequest)) {
         throw new ApiError(409, 'BOOKING_ID_EXISTS', 'This Booking ID has already been used for a different request.')
       }
       const booking = toPublicBooking(existing)
@@ -72,17 +73,25 @@ router.post('/', async (request, response, next) => {
       return
     }
 
-    if (!bookingRequest.menuItemId) {
-      throw new ApiError(400, 'INVALID_MENU_ITEM', 'Select a service from the current studio menu.')
-    }
-    const selectedMenuItem = await PriceMenuItemModel.findOne({
-      _id: bookingRequest.menuItemId,
+    const selectedMenuItemIds = bookingRequest.selectedServices?.map((item) => item.menuItemId) ??
+      (bookingRequest.menuItemId ? [bookingRequest.menuItemId] : [])
+    const selectedMenuItems = await PriceMenuItemModel.find({
+      _id: { $in: selectedMenuItemIds },
       published: true,
     })
-    if (!selectedMenuItem) {
-      throw new ApiError(400, 'INVALID_MENU_ITEM', 'That service is no longer available. Refresh the menu and try again.')
+    const selectedItemsById = new Map(
+      selectedMenuItems.map((item) => [String(item._id), item]),
+    )
+    if (
+      selectedMenuItems.length !== selectedMenuItemIds.length ||
+      selectedMenuItemIds.some((id) => !selectedItemsById.has(id))
+    ) {
+      throw new ApiError(400, 'INVALID_MENU_ITEM', 'One or more selected services are no longer available. Refresh the menu and try again.')
     }
-    const pricing = calculateBookingPricing(bookingRequest, toPriceMenuPricingItem(selectedMenuItem))
+    const pricing = calculateBookingPricing(
+      bookingRequest,
+      selectedMenuItemIds.map((id) => toPriceMenuPricingItem(selectedItemsById.get(id)!)),
+    )
 
     const availableSlots = await getAvailableSlots(bookingRequest.appointment.date)
     const selectedSlot = availableSlots.find((slot) =>
@@ -109,6 +118,7 @@ router.post('/', async (request, response, next) => {
         service: pricing.service,
         lengthId: pricing.lengthId,
         length: pricing.length,
+        selectedServices: pricing.selectedServices,
         refill: bookingRequest.refill,
         designIds: bookingRequest.addOns.designIds,
         flowerFingers: bookingRequest.addOns.flowerFingers,

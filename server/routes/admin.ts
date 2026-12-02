@@ -21,6 +21,8 @@ import { verifyBookingId } from '../services/bookingVerification.js'
 import { toAdminBooking, toPublicBooking } from '../services/bookingRecords.js'
 import { isValidDateOnly } from '../utils/date.js'
 import { MENU_IMAGE_CONTENT_TYPES, MENU_IMAGE_MAX_BYTES, validateMenuImage } from '../services/menuImages.js'
+import adminScheduleRouter from './adminSchedule.js'
+import adminHomepageRouter from './adminHomepage.js'
 
 const router = Router()
 const BOOKING_STATUSES: BookingStatus[] = ['pending', 'awaiting_deposit', 'confirmed', 'completed', 'cancelled']
@@ -108,6 +110,8 @@ router.get('/session', requireAdmin, (_request, response, next) => {
 })
 
 router.use(requireAdmin)
+router.use('/schedule', adminScheduleRouter)
+router.use('/homepage', adminHomepageRouter)
 
 router.get('/menu', async (_request, response, next) => {
   try {
@@ -239,6 +243,21 @@ router.get('/bookings/:bookingId', async (request, response, next) => {
     if (!booking) throw new ApiError(404, 'BOOKING_NOT_FOUND', 'That booking could not be found.')
     response.setHeader('Cache-Control', 'no-store')
     response.json({ booking })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/bookings/:bookingId', async (request, response, next) => {
+  try {
+    await connectToDatabase()
+    const bookingId = request.params.bookingId
+    const deleted = await BookingModel.findOneAndDelete({
+      bookingId,
+      bookingStatus: 'completed',
+    }).exec()
+    if (!deleted) throw new ApiError(404, 'BOOKING_NOT_FOUND', 'That completed booking could not be found.')
+    response.status(204).end()
   } catch (error) {
     next(error)
   }

@@ -7,7 +7,7 @@ import {
   getRefillPrice,
   getServicePrice,
 } from '../../src/data/services.js'
-import type { CreateBookingRequest } from '../../src/types/booking.js'
+import type { BookingSelectedService, CreateBookingRequest } from '../../src/types/booking.js'
 import { ApiError } from '../errors.js'
 
 export interface BookingPriceMenuItem {
@@ -22,26 +22,37 @@ export interface BookingPriceMenuItem {
 
 export function calculateBookingPricing(
   request: CreateBookingRequest,
-  menuItem?: BookingPriceMenuItem,
+  menuItems?: BookingPriceMenuItem | BookingPriceMenuItem[],
 ) {
-  let serviceName: string
-  let lengthLabel: string
-  let servicePrice: number
-  let serviceId: string
-  let lengthId: string | null
+  const selectedIds = request.selectedServices?.map((item) => item.menuItemId) ??
+    (request.menuItemId ? [request.menuItemId] : [])
+  const suppliedMenuItems = menuItems ? (Array.isArray(menuItems) ? menuItems : [menuItems]) : []
+  let selectedServices: BookingSelectedService[]
 
-  if (menuItem) {
-    if (!menuItem.published || menuItem.id !== request.menuItemId) {
-      throw new ApiError(400, 'INVALID_MENU_ITEM', 'Choose an available service from the studio menu.')
+  if (selectedIds.length > 0) {
+    const menuItemsById = new Map(suppliedMenuItems.map((item) => [item.id, item]))
+    if (selectedIds.some((id) => !menuItemsById.get(id)?.published)) {
+      throw new ApiError(400, 'INVALID_MENU_ITEM', 'Choose available services from the studio menu.')
     }
-    if (request.refill && !menuItem.length) {
-      throw new ApiError(400, 'INVALID_REFILL', 'Refills are not available for the selected service.')
+
+    selectedServices = selectedIds.map((id) => {
+      const item = menuItemsById.get(id)!
+      const refillDiscount = request.refill && item.length
+        ? Math.min(REFILL_DISCOUNT, item.price)
+        : 0
+      return {
+        menuItemId: item.id,
+        serviceId: item.serviceId,
+        service: item.name,
+        ...(item.lengthId ? { lengthId: item.lengthId } : {}),
+        length: item.length || 'Not applicable',
+        price: item.price,
+        ...(refillDiscount > 0 ? { refillDiscount } : {}),
+      }
+    })
+    if (request.refill && !suppliedMenuItems.some((item) => Boolean(item.length))) {
+      throw new ApiError(400, 'INVALID_REFILL', 'Refills are not available for the selected services.')
     }
-    serviceName = menuItem.name
-    lengthLabel = menuItem.length || 'Not applicable'
-    servicePrice = request.refill ? menuItem.price - REFILL_DISCOUNT : menuItem.price
-    serviceId = menuItem.serviceId
-    lengthId = menuItem.lengthId
   } else {
     if (request.menuItemId) {
       throw new ApiError(400, 'INVALID_MENU_ITEM', 'Choose an available service from the studio menu.')
@@ -49,7 +60,7 @@ export function calculateBookingPricing(
     const service = SERVICES.find((item) => item.id === request.serviceId)
     if (!service) throw new ApiError(400, 'INVALID_SERVICE', 'Choose a valid service.')
 
-    lengthLabel = 'Not applicable'
+    let lengthLabel = 'Not applicable'
     if (service.lengths) {
       const selectedLength = service.lengths.find((item) => item.id === request.lengthId)
       if (!selectedLength) throw new ApiError(400, 'INVALID_LENGTH', 'Choose a valid service length.')
@@ -61,14 +72,22 @@ export function calculateBookingPricing(
     if (request.refill && !service.lengths) {
       throw new ApiError(400, 'INVALID_REFILL', 'Refills are not available for the selected service.')
     }
-    serviceName = service.label
-    servicePrice = request.refill
+    const servicePrice = request.refill
       ? getRefillPrice(service, request.lengthId)
       : getServicePrice(service, request.lengthId)
-    serviceId = service.id
-    lengthId = request.lengthId ?? null
+    const basePrice = getServicePrice(service, request.lengthId)
+    selectedServices = [{
+      menuItemId: null,
+      serviceId: service.id,
+      service: service.label,
+      ...(request.lengthId ? { lengthId: request.lengthId } : {}),
+      length: lengthLabel,
+      price: basePrice,
+      ...(request.refill ? { refillDiscount: basePrice - servicePrice } : {}),
+    }]
   }
 
+  const primaryService = selectedServices[0]
   const designAddOns = request.addOns.designIds.map((id) => {
     const design = DESIGN_OPTIONS.find((item) => item.id === id)
     if (!design) throw new ApiError(400, 'INVALID_ADD_ONS', 'One or more selected add-ons are not available.')
@@ -78,7 +97,7 @@ export function calculateBookingPricing(
   const flowerOption = PER_FINGER_ADD_ONS.find((item) => item.id === 'texturedFlower')!
   const accessoryOption = PER_FINGER_ADD_ONS.find((item) => item.id === 'accessories')!
   const total =
-    servicePrice +
+    selectedServices.reduce((sum, item) => sum + item.price - (item.refillDiscount ?? 0), 0) +
     designAddOns.reduce((sum, item) => sum + item.price, 0) +
     request.addOns.flowerFingers * flowerOption.pricePerFinger +
     request.addOns.accessoryFingers * accessoryOption.pricePerFinger
@@ -113,11 +132,12 @@ export function calculateBookingPricing(
   ]
 
   return {
-    service: serviceName,
-    length: lengthLabel,
-    serviceId,
-    lengthId,
-    menuItemId: menuItem?.id ?? null,
+    service: primaryService.service,
+    length: primaryService.length,
+    serviceId: primaryService.serviceId,
+    lengthId: primaryService.lengthId ?? null,
+    menuItemId: primaryService.menuItemId,
+    selectedServices,
     addOns,
     total,
     deposit,

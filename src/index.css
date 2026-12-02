@@ -1913,14 +1913,16 @@ textarea:focus-visible {
 }
 
 .brand-logo {
+  aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
   line-height: 0;
+  overflow: hidden;
   padding: 4px;
   border: 1px solid rgba(232, 222, 213, 0.6);
-  border-radius: 16px;
+  border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 6px rgba(24, 24, 24, 0.05);
 }
@@ -1928,11 +1930,13 @@ textarea:focus-visible {
 .brand-logo img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
 }
 
 .brand-logo-nav {
-  width: clamp(80px, 6vw, 88px);
+  width: clamp(48px, 3.6vw, 52.8px);
 }
 
 .brand-logo-mobile {
@@ -3642,6 +3646,13 @@ textarea:focus-visible {
   gap: 8px;
 }
 
+.studio-admin-booking-entry {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .studio-admin-booking-item {
   background: transparent;
   border: 1px solid var(--admin-border);
@@ -3654,6 +3665,28 @@ textarea:focus-visible {
   text-align: left;
   transition: background-color 160ms ease, border-color 160ms ease;
   width: 100%;
+}
+
+.studio-admin-delete-booking {
+  background: transparent;
+  border: 1px solid #b87969;
+  color: #814a40;
+  cursor: pointer;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  min-height: 40px;
+  padding: 8px 12px;
+  text-transform: uppercase;
+}
+
+.studio-admin-delete-booking:hover {
+  background: #f5eae7;
+}
+
+.studio-admin-delete-booking:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .studio-admin-booking-item:hover,
@@ -5222,5 +5255,271 @@ textarea:focus-visible {
   .visual-price-row,
   .visual-price-image {
     transform: none !important;
+  }
+}
+
+.studio-admin-schedule,
+.studio-admin-homepage {
+  margin: 0 auto;
+  max-width: 1440px;
+}
+
+.studio-admin-schedule {
+  display: grid;
+  gap: 22px;
+}
+
+.studio-admin-schedule-panel,
+.studio-admin-homepage-card {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  min-width: 0;
+  padding: clamp(16px, 2.5vw, 24px);
+}
+
+.studio-admin-panel-heading > span {
+  color: var(--admin-muted);
+  font-size: 0.75rem;
+}
+
+.studio-admin-schedule-settings {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 20px;
+}
+
+.studio-admin-schedule-settings h3 {
+  color: var(--admin-ink);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.studio-admin-schedule-settings label,
+.studio-admin-date-form label {
+  color: var(--admin-ink);
+  display: grid;
+  font-size: 0.72rem;
+  gap: 7px;
+}
+
+.studio-admin-schedule input:not([type="checkbox"]),
+.studio-admin-date-form input,
+.studio-admin-date-form select {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 2px;
+  color: var(--admin-ink);
+  min-height: 42px;
+  min-width: 0;
+  padding: 8px 10px;
+  width: 100%;
+}
+
+.studio-admin-weekly-hours {
+  border-top: 1px solid var(--admin-border);
+}
+
+.studio-admin-weekly-row {
+  align-items: center;
+  border-bottom: 1px solid var(--admin-border);
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(140px, 1fr) repeat(2, minmax(130px, 0.6fr)) 70px;
+  padding: 10px 0;
+}
+
+.studio-admin-day-toggle {
+  align-items: center;
+  color: var(--admin-ink);
+  display: flex;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.studio-admin-day-toggle input {
+  accent-color: var(--admin-gold);
+  height: 17px;
+  width: 17px;
+}
+
+.studio-admin-weekly-row > span {
+  color: var(--admin-muted);
+  font-size: 0.74rem;
+}
+
+.studio-admin-schedule-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.studio-admin-schedule-actions button,
+.studio-admin-date-form > button {
+  background: var(--admin-ink);
+  border: 1px solid var(--admin-ink);
+  color: var(--admin-surface);
+  cursor: pointer;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  min-height: 42px;
+  padding: 10px 14px;
+  text-transform: uppercase;
+}
+
+.studio-admin-schedule button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.studio-admin-date-form {
+  align-items: end;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.studio-admin-date-form > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.studio-admin-block-form {
+  border-bottom: 1px solid var(--admin-border);
+  margin: 18px 0;
+  padding-bottom: 18px;
+}
+
+.studio-admin-block-form > button {
+  grid-column: span 2;
+}
+
+.studio-admin-overrides {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.studio-admin-override {
+  border: 1px solid var(--admin-border);
+  padding: 14px;
+}
+
+.studio-admin-override-heading,
+.studio-admin-blocked-period {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  justify-content: space-between;
+}
+
+.studio-admin-override-heading > button:first-child {
+  background: transparent;
+  border: 0;
+  color: var(--admin-ink);
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0;
+}
+
+.studio-admin-override-heading > span,
+.studio-admin-blocked-period {
+  color: var(--admin-muted);
+  font-size: 0.75rem;
+}
+
+.studio-admin-blocked-period {
+  border-top: 1px solid var(--admin-border);
+  margin-top: 10px;
+  padding-top: 10px;
+}
+
+.studio-admin-blocked-period button {
+  background: transparent;
+  border: 1px solid var(--admin-border);
+  color: var(--admin-ink);
+  cursor: pointer;
+  font-size: 0.68rem;
+  min-height: 34px;
+  padding: 6px 10px;
+}
+
+.studio-admin-homepage > .studio-admin-panel-heading {
+  margin-bottom: 12px;
+}
+
+.studio-admin-homepage-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.studio-admin-homepage-card {
+  display: grid;
+  gap: 10px;
+}
+
+.studio-admin-homepage-card h3 {
+  color: var(--admin-ink);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+  margin: 0;
+}
+
+.studio-admin-homepage-card > img {
+  aspect-ratio: 4 / 3;
+  background: #eee8dd;
+  object-fit: cover;
+  width: 100%;
+}
+
+.studio-admin-homepage-card > span {
+  color: var(--admin-muted);
+  font-size: 0.7rem;
+}
+
+.studio-admin-homepage-card > label {
+  color: var(--admin-ink);
+  display: grid;
+  font-size: 0.72rem;
+  gap: 6px;
+}
+
+.studio-admin-homepage-card input[type="file"] {
+  color: var(--admin-muted);
+  font-size: 0.68rem;
+  max-width: 100%;
+}
+
+@media (max-width: 900px) {
+  .studio-admin-homepage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .studio-admin-schedule-settings,
+  .studio-admin-date-form,
+  .studio-admin-homepage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-admin-weekly-row {
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(90px, 1fr));
+  }
+
+  .studio-admin-weekly-row > span {
+    grid-column: 1 / -1;
+  }
+
+  .studio-admin-block-form > button {
+    grid-column: 1 / -1;
   }
 }

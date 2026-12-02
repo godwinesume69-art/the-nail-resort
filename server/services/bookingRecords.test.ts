@@ -38,4 +38,26 @@ test('booking records retain their saved price snapshot after menu prices change
   assert.equal(record.total, 22_000)
   assert.equal(record.deposit, 13_200)
   assert.equal(record.balance, 8_800)
+  assert.equal(record.selectedServices, undefined)
+
+  document.set('selectedServices', [
+    {
+      menuItemId: 'menu-item-id',
+      serviceId: 'gel-x',
+      service: 'Gel X',
+      lengthId: 'medium',
+      length: 'Medium',
+      price: 22_000,
+    },
+    {
+      menuItemId: 'acrylic-toes-id',
+      serviceId: 'acrylic-toes',
+      service: 'Acrylic Toes',
+      length: 'Not applicable',
+      price: 15_000,
+    },
+  ])
+  const multiServiceRecord = toAdminBooking(document)
+  assert.equal(multiServiceRecord.selectedServices?.length, 2)
+  assert.equal(multiServiceRecord.selectedServices?.[1].service, 'Acrylic Toes')
 })

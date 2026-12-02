@@ -9,6 +9,7 @@ import {
 import { PriceMenuList, usePriceMenu } from './PriceMenu'
 import type {
   BookingStatus,
+  BookingSelectedService,
   BookingPublicRecord,
   CreateBookingResponse,
   CreateBookingRequest,
@@ -75,6 +76,7 @@ type AvailabilityState = 'idle' | 'loading' | 'available' | 'empty' | 'error'
 type BookingRequestData = {
   bookingId: string
   menuItemId: string
+  selectedServices: BookingSelectedService[]
   depositChoice: DepositChoice
   serviceId: string
   lengthId?: string
@@ -141,7 +143,9 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
   const ref = useReveal()
   const { items: menuItems, status: menuStatus } = usePriceMenu()
   const [step, setStep] = useState(1)
-  const [selectedMenuItemId, setSelectedMenuItemId] = useState(initialMenuItemId)
+  const [selectedMenuItemIds, setSelectedMenuItemIds] = useState<string[]>(
+    initialMenuItemId ? [initialMenuItemId] : [],
+  )
   const [refill, setRefill] = useState(false)
   const [selectedDesigns, setSelectedDesigns] = useState<string[]>([])
   const [flowerFingers, setFlowerFingers] = useState(0)
@@ -170,13 +174,14 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
 
   useEffect(() => {
     if (menuStatus !== 'ready' || menuItems.length === 0) return
-    if (initialMenuItemId && menuItems.some((item) => item.id === initialMenuItemId)) {
-      setSelectedMenuItemId(initialMenuItemId)
-      return
-    }
-    setSelectedMenuItemId((current) =>
-      menuItems.some((item) => item.id === current) ? current : menuItems[0].id,
-    )
+    setSelectedMenuItemIds((current) => {
+      const availableIds = new Set(menuItems.map((item) => item.id))
+      const validIds = current.filter((id) => availableIds.has(id))
+      if (initialMenuItemId && availableIds.has(initialMenuItemId) && !validIds.includes(initialMenuItemId)) {
+        validIds.unshift(initialMenuItemId)
+      }
+      return validIds.length > 0 ? validIds : [menuItems[0].id]
+    })
   }, [initialMenuItemId, menuItems, menuStatus])
 
   const [form, setForm] = useState({
@@ -190,14 +195,16 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
     notes: '',
   })
 
-  const selectedMenuItem = menuItems.find((item) => item.id === selectedMenuItemId)
-  const hasLengths = Boolean(selectedMenuItem?.length)
-  const basePrice = selectedMenuItem?.price ?? 0
-  const refillPrice = refill && hasLengths
-    ? basePrice - REFILL_DISCOUNT
-    : basePrice
-  const refillDiscount = refill && hasLengths ? basePrice - refillPrice : 0
-  const servicePrice = Math.max(basePrice - refillDiscount, 0)
+  const selectedMenuItems = selectedMenuItemIds.flatMap((id) => {
+    const item = menuItems.find((menuItem) => menuItem.id === id)
+    return item ? [item] : []
+  })
+  const hasLengths = selectedMenuItems.some((item) => Boolean(item.length))
+  const basePrice = selectedMenuItems.reduce((sum, item) => sum + item.price, 0)
+  const refillDiscount = refill
+    ? selectedMenuItems.reduce((sum, item) => sum + (item.length ? Math.min(REFILL_DISCOUNT, item.price) : 0), 0)
+    : 0
+  const servicePrice = basePrice - refillDiscount
   const designPrice = selectedDesigns.reduce((sum, id) => sum + (DESIGN_OPTIONS.find(d => d.id === id)?.price ?? 0), 0)
   const flowerPrice = flowerFingers * PER_FINGER_ADD_ONS.find((item) => item.id === 'texturedFlower')!.pricePerFinger
   const accessoryPrice = accessoryFingers * PER_FINGER_ADD_ONS.find((item) => item.id === 'accessories')!.pricePerFinger
@@ -207,7 +214,11 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
     PAYMENT_DETAILS.bankName && PAYMENT_DETAILS.accountName && PAYMENT_DETAILS.accountNumber,
   )
 
-  const can1 = Boolean(selectedMenuItem)
+  useEffect(() => {
+    if (refill && !hasLengths) setRefill(false)
+  }, [hasLengths, refill])
+
+  const can1 = selectedMenuItems.length > 0
   const canSchedule = Boolean(form.date) && Boolean(form.time)
   const canDetails = Boolean(form.name.trim()) && Boolean(form.phone.trim()) && Boolean(form.email.trim()) &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
@@ -231,7 +242,7 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
   }
 
   const createBookingRequestData = (bookingId: string, choice: DepositChoice): BookingRequestData => {
-    if (!selectedMenuItem) throw new Error('Choose a service from the current studio menu.')
+    if (selectedMenuItems.length === 0) throw new Error('Choose a service from the current studio menu.')
     const slot = availabilitySlots.find((availableSlot) => availableSlot.start === form.time)
     const startTimestamp = slot ? Date.parse(slot.start) : Number.NaN
     const endTimestamp = slot ? Date.parse(slot.end) : Number.NaN
@@ -257,13 +268,24 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
     ]
     const depositAmounts = getDepositBreakdown(totalPrice)
     const isDeposit = choice === 'deposit'
+    const selectedServices: BookingSelectedService[] = selectedMenuItems.map((item) => ({
+      menuItemId: item.id,
+      serviceId: item.id,
+      service: item.name,
+      ...(item.length ? { lengthId: item.length.toLowerCase().replace(/[^a-z0-9]+/g, '-') } : {}),
+      length: item.length || 'Not applicable',
+      price: item.price,
+      ...(refill && item.length ? { refillDiscount: Math.min(REFILL_DISCOUNT, item.price) } : {}),
+    }))
+    const primaryService = selectedMenuItems[0]
 
     return {
       bookingId,
-      menuItemId: selectedMenuItem.id,
+      menuItemId: primaryService.id,
+      selectedServices,
       depositChoice: choice,
-      serviceId: selectedMenuItem.id,
-      ...(selectedMenuItem.length ? { lengthId: selectedMenuItem.length.toLowerCase().replace(/[^a-z0-9]+/g, '-') } : {}),
+      serviceId: primaryService.id,
+      ...(primaryService.length ? { lengthId: primaryService.length.toLowerCase().replace(/[^a-z0-9]+/g, '-') } : {}),
       refill,
       designIds: selectedDesigns,
       flowerFingers,
@@ -280,8 +302,8 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
         localDate,
         localTime: formatSelectedTime(slot.start),
       },
-      service: selectedMenuItem.name,
-      length: selectedMenuItem.length || 'Not applicable',
+      service: primaryService.name,
+      length: primaryService.length || 'Not applicable',
       addOns,
       total: totalPrice,
       deposit: isDeposit ? depositAmounts.deposit : 0,
@@ -342,9 +364,13 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
 
   const selectMenuItem = (item: PriceMenuItem) => {
     invalidateBookingRequest()
-    setSelectedMenuItemId(item.id)
-    setRefill(false)
-    setSelectedDesigns([])
+    setSelectedMenuItemIds((current) => {
+      if (current.includes(item.id)) {
+        if (current.length === 1) return current
+        return current.filter((id) => id !== item.id)
+      }
+      return [...current, item.id]
+    })
   }
 
   const up = (key: keyof typeof form, value: string) => {
@@ -367,7 +393,14 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
   }
 
   const buildSummaryText = (booking: BookingRequestData) => {
-    const addOns = booking.addOns.length > 0 ? booking.addOns.join(', ') : 'None'
+    const designAddOns = booking.designIds.flatMap((id) => {
+      const design = DESIGN_OPTIONS.find((item) => item.id === id)
+      return design ? [`${design.label} — ${formatNaira(design.price)}`] : []
+    })
+    const otherAddOns = booking.addOns.filter((addOn) =>
+      addOn !== 'Refill' &&
+      !booking.designIds.some((id) => DESIGN_OPTIONS.find((design) => design.id === id)?.label === addOn),
+    )
     const lines = [
       'THE NAIL RESORT — APPOINTMENT REQUEST',
       `Booking ID: ${booking.bookingId}`,
@@ -382,9 +415,14 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
       `• Time: ${booking.appointment.localTime} (${booking.timezone})`,
       '',
       'Service:',
-      `• ${booking.service}`,
-      `• Length / Type: ${booking.length}`,
-      `• Add-ons: ${addOns}`,
+      ...booking.selectedServices.map((item) =>
+        `• ${item.service}${item.length !== 'Not applicable' ? ` — ${item.length}` : ''} — ${formatNaira(item.price - (item.refillDiscount ?? 0))}`,
+      ),
+      ...(booking.selectedServices.length === 0
+        ? [`• ${booking.service}`, `• Length / Type: ${booking.length}`]
+        : []),
+      ...designAddOns.map((design) => `• Design: ${design}`),
+      `• Other add-ons: ${otherAddOns.length > 0 ? otherAddOns.join(', ') : 'None'}`,
       '',
       `Total: ${formatNaira(booking.total)}`,
       `Deposit: ${booking.deposit > 0 ? formatNaira(booking.deposit) : 'Not paid'}`,
@@ -414,6 +452,7 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
       const apiRequest: CreateBookingRequest = {
         bookingId: request.bookingId,
         menuItemId: request.menuItemId,
+        selectedServices: request.selectedServices,
         customer: request.customer,
         appointment: {
           date: request.appointment.date,
@@ -468,6 +507,7 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
         },
         service: saved.service,
         length: saved.length,
+        selectedServices: saved.selectedServices ?? request.selectedServices,
         addOns: saved.addOns,
         total: saved.total,
         deposit: saved.deposit,
@@ -493,8 +533,8 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
     const description = [
       `Booking ID: ${booking.bookingId}`,
       `Customer: ${booking.customer.name}`,
-      `Service: ${booking.service}`,
-      `Length / Type: ${booking.length}`,
+      `Services: ${booking.selectedServices.map((item) => `${item.service}${item.length !== 'Not applicable' ? ` — ${item.length}` : ''}`).join(', ') || booking.service}`,
+      ...(booking.selectedServices.length === 0 ? [`Length / Type: ${booking.length}`] : []),
       `Add-ons: ${booking.addOns.length > 0 ? booking.addOns.join(', ') : 'None'}`,
       `Local time: ${booking.appointment.localTime} (${booking.timezone})`,
       booking.bookingStatus === 'confirmed'
@@ -511,7 +551,7 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
       `DTSTAMP:${formatCalendarDate(new Date().toISOString())}`,
       `DTSTART:${formatCalendarDate(booking.appointment.start)}`,
       `DTEND:${formatCalendarDate(booking.appointment.end)}`,
-      `SUMMARY:${escapeCalendarText(`THE NAIL RESORT — ${booking.service}`)}`,
+      `SUMMARY:${escapeCalendarText(`THE NAIL RESORT — ${booking.selectedServices.map((item) => item.service).join(', ') || booking.service}`)}`,
       `DESCRIPTION:${escapeCalendarText(description)}`,
       `STATUS:${booking.bookingStatus === 'confirmed' ? 'CONFIRMED' : 'TENTATIVE'}`,
       'END:VEVENT',
@@ -531,7 +571,7 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
 
   const resetForAnotherBooking = () => {
     setStep(1)
-    setSelectedMenuItemId(initialMenuItemId || menuItems[0]?.id || '')
+    setSelectedMenuItemIds([initialMenuItemId || menuItems[0]?.id].filter((id): id is string => Boolean(id)))
     setRefill(false)
     setSelectedDesigns([])
     setFlowerFingers(0)
@@ -604,7 +644,7 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
                       <div className="eyebrow">Step 1</div>
                       <h3 className="font-serif" style={{ marginTop: 10, fontSize: '1.55rem', color: 'var(--ink)' }}>Select Nail Service</h3>
                     </div>
-                    <span className="font-sans" style={{ color: 'var(--gold)', fontSize: '0.85rem', letterSpacing: '0.18em' }}>One luxurious choice</span>
+                    <span className="font-sans" style={{ color: 'var(--gold)', fontSize: '0.85rem', letterSpacing: '0.18em' }}>Choose one or more services</span>
                   </div>
                   {menuStatus === 'loading' && (
                     <p className="price-menu-state" role="status">Loading the current studio menu…</p>
@@ -618,9 +658,9 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
                   {menuStatus === 'ready' && menuItems.length > 0 && (
                     <PriceMenuList
                       items={menuItems}
-                      selectedId={selectedMenuItemId}
-                      actionLabel="Select"
-                      onSelect={selectMenuItem}
+                      selectedIds={selectedMenuItemIds}
+                      actionLabel="Toggle selection"
+                      onToggle={selectMenuItem}
                     />
                   )}
                 </div>
@@ -638,8 +678,8 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
                   </div>
                   <p className="font-sans" style={{ color: hasLengths ? 'var(--muted)' : 'var(--muted-2)', fontSize: '0.87rem', lineHeight: 1.7 }}>
                     {hasLengths
-                      ? `Subtract ${formatNaira(REFILL_DISCOUNT)} from the selected full-set price when this is a refill appointment.`
-                      : 'Refill discount applies to full set services with length options.'}
+                      ? `Subtract ${formatNaira(REFILL_DISCOUNT)} from each selected service with length options. Other selected services are not discounted.`
+                      : 'Refill discount applies only to selected services with length options.'}
                   </p>
                 </div>
 
@@ -842,9 +882,16 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
                   </div>
 
                   <div>
-                    <div className="font-sans" style={{ fontSize: '0.75rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 12 }}>Selected Service</div>
-                    <div className="summary-line"><span>Service</span><span>{selectedMenuItem?.name ?? 'Select a service'}</span></div>
-                    {selectedMenuItem?.length && <div className="summary-line"><span>Length / Type</span><span>{selectedMenuItem.length}</span></div>}
+                    <div className="font-sans" style={{ fontSize: '0.75rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 12 }}>Selected Services</div>
+                    {selectedMenuItems.map((item) => {
+                      const discount = refill && item.length ? Math.min(REFILL_DISCOUNT, item.price) : 0
+                      return (
+                        <div key={item.id} className="summary-line">
+                          <span>{item.name}{item.length ? ` — ${item.length}` : ''}</span>
+                          <span>{formatNaira(item.price - discount)}{discount > 0 ? ` (−${formatNaira(discount)} refill)` : ''}</span>
+                        </div>
+                      )
+                    })}
                     <div className="summary-line"><span>Refill</span><span>{refill ? 'Yes' : 'No'}</span></div>
                   </div>
 
@@ -1010,13 +1057,38 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
                   </div>
 
                   <div className="receipt-section">
-                    <h3>Service</h3>
-                    <div className="receipt-row"><span>Service</span><span>{bookingRequest.service}</span></div>
-                    <div className="receipt-row"><span>Length / Type</span><span>{bookingRequest.length}</span></div>
+                    <h3>Selected services</h3>
+                    {bookingRequest.selectedServices.map((item) => (
+                      <div className="receipt-row" key={item.menuItemId ?? `${item.service}-${item.length}`}>
+                        <span>{item.service}{item.length !== 'Not applicable' ? ` — ${item.length}` : ''}</span>
+                        <span>{formatNaira(item.price - (item.refillDiscount ?? 0))}</span>
+                      </div>
+                    ))}
+                    {bookingRequest.selectedServices.length === 0 && (
+                      <>
+                        <div className="receipt-row"><span>Service</span><span>{bookingRequest.service}</span></div>
+                        <div className="receipt-row"><span>Length / Type</span><span>{bookingRequest.length}</span></div>
+                      </>
+                    )}
+                    {bookingRequest.designIds.map((id) => {
+                      const design = DESIGN_OPTIONS.find((item) => item.id === id)
+                      return design
+                        ? <div className="receipt-row" key={id}><span>{design.label}</span><span>{formatNaira(design.price)}</span></div>
+                        : null
+                    })}
                     <div className="receipt-row">
-                      <span>Add-ons</span>
-                      <span>{bookingRequest.addOns.length > 0 ? bookingRequest.addOns.join(', ') : 'None'}</span>
+                      <span>Other add-ons</span>
+                      <span>{bookingRequest.addOns.filter((addOn) =>
+                        addOn !== 'Refill' &&
+                        !bookingRequest.designIds.some((id) => DESIGN_OPTIONS.find((design) => design.id === id)?.label === addOn),
+                      ).join(', ') || 'None'}</span>
                     </div>
+                    {bookingRequest.refill && (
+                      <div className="receipt-row">
+                        <span>Refill discount</span>
+                        <span>−{formatNaira(bookingRequest.selectedServices.reduce((sum, item) => sum + (item.refillDiscount ?? 0), 0))}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="receipt-total">
@@ -1086,8 +1158,15 @@ export default function BookingPage({ onBack, initialMenuItemId = '' }: BookingP
 
               <div style={{ display: 'grid', gap: 14, marginBottom: 22 }}>
                 <div>
-                  <div className="font-sans" style={{ fontSize: '0.75rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--muted)' }}>Service</div>
-                  <div className="font-serif" style={{ marginTop: 6, fontSize: '1rem', color: 'var(--ink)' }}>{selectedMenuItem?.name ?? 'Select a service'}{selectedMenuItem?.length ? ` · ${selectedMenuItem.length}` : ''}</div>
+                  <div className="font-sans" style={{ fontSize: '0.75rem', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--muted)' }}>Services</div>
+                  {selectedMenuItems.map((item) => {
+                    const discount = refill && item.length ? Math.min(REFILL_DISCOUNT, item.price) : 0
+                    return (
+                      <div key={item.id} className="font-serif" style={{ marginTop: 6, fontSize: '1rem', color: 'var(--ink)' }}>
+                        {item.name}{item.length ? ` · ${item.length}` : ''} — {formatNaira(item.price - discount)}
+                      </div>
+                    )
+                  })}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
                   <span className="font-sans" style={{ color: 'var(--muted)' }}>Base Price</span>

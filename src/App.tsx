@@ -3,25 +3,9 @@ import BookingPage from './BookingPage'
 import AdminPage from './AdminPage'
 import { PriceMenuList, usePriceMenu } from './PriceMenu'
 import { formatNaira } from './data/services'
-
-// ── Client photos (real work from The Nail Resort) ────────────────────────────
-import p1 from '@/imports/WhatsApp_Image_2026-07-30_at_21.49.16.jpeg'
-import p2 from '@/imports/WhatsApp_Image_2026-07-30_at_21.49.16__1_.jpeg'
-import p3 from '@/imports/WhatsApp_Image_2026-07-30_at_21.49.16__2_.jpeg'
-import p4 from '@/imports/WhatsApp_Image_2026-07-30_at_21.49.17.jpeg'
-import p5 from '@/imports/WhatsApp_Image_2026-07-30_at_21.49.17__1_.jpeg'
-import p6 from '@/imports/WhatsApp_Image_2026-07-30_at_21.49.17__2_.jpeg'
-import p7 from '@/imports/WhatsApp_Image_2026-07-30_at_21.49.18.jpeg'
-import p8 from '@/imports/WhatsApp_Image_2026-07-30_at_21.49.18__1_.jpeg'
-import p9 from '@/imports/WhatsApp_Image_2026-07-30_at_21.49.18__2_.jpeg'
-
-const IMG = {
-  hero:  p1,   // yellow floral stiletto – vibrant hero
-  about: p9,   // white 3D bows – elegant, editorial
-  svc:   [p1, p2, p3, p4, p5, p6, p7, p8],
-  gal:   [p9, p2, p4, p5, p6, p3, p7, p1],
-}
-const LOGO_SRC = '/thenailresort-logo.png'
+import { DEFAULT_HOMEPAGE_IMAGES } from './defaultHomepageImages'
+import type { HomepageContentResponse, HomepageImages } from './types/homepage'
+const LOGO_SRC = '/nail-resort-logo.webp'
 
 // ── Theme context ─────────────────────────────────────────────────────────────
 const ThemeCtx = createContext<{ dark: boolean; toggle: () => void }>({ dark: false, toggle: () => {} })
@@ -48,22 +32,33 @@ function LazyImg({
   alt,
   className,
   style,
+  fallbackSrc,
   eager = false,
 }: {
   src: string
   alt: string
   className?: string
   style?: React.CSSProperties
+  fallbackSrc?: string
   eager?: boolean
 }) {
   const [err, setErr] = useState(false)
+  const [useFallback, setUseFallback] = useState(false)
+  useEffect(() => {
+    setErr(false)
+    setUseFallback(false)
+  }, [src])
   if (err) return <div className={className} style={{ background: 'var(--blush)', ...style }} aria-label={alt} />
+  const displaySrc = useFallback && fallbackSrc ? fallbackSrc : src
   return <img
-    src={src}
+    src={displaySrc}
     alt={alt}
     className={className}
     style={style}
-    onError={() => setErr(true)}
+    onError={() => {
+      if (fallbackSrc && displaySrc !== fallbackSrc) setUseFallback(true)
+      else setErr(true)
+    }}
     loading={eager ? 'eager' : 'lazy'}
     fetchPriority={eager ? 'high' : 'auto'}
     decoding="async"
@@ -264,7 +259,15 @@ function Nav({ active, onNav }: { active: string; onNav: (id: string) => void })
 }
 
 // ── HERO ──────────────────────────────────────────────────────────────────────
-function Hero({ onNav }: { onNav: (id: string) => void }) {
+function Hero({
+  onNav,
+  image,
+  fallbackImage,
+}: {
+  onNav: (id: string) => void
+  image: string
+  fallbackImage: string
+}) {
   const heroRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -353,7 +356,8 @@ function Hero({ onNav }: { onNav: (id: string) => void }) {
         <div className="hero-editorial-visual" aria-label="THE NAIL RESORT nail artistry">
           <div className="hero-image-depth">
             <LazyImg
-              src={IMG.hero}
+              src={image}
+              fallbackSrc={fallbackImage}
               alt="Editorial view of detailed THE NAIL RESORT nail artistry"
               className="hero-editorial-image"
               eager
@@ -376,7 +380,15 @@ function Hero({ onNav }: { onNav: (id: string) => void }) {
 }
 
 // ── ABOUT ─────────────────────────────────────────────────────────────────────
-function About({ onNav }: { onNav: (id: string) => void }) {
+function About({
+  onNav,
+  primaryImage,
+  secondaryImage,
+}: {
+  onNav: (id: string) => void
+  primaryImage: string
+  secondaryImage: string
+}) {
   const ref = useReveal()
   const principles = [
     { number: '01', title: 'Detail', copy: 'Every line, length, and finish is considered with precision.' },
@@ -418,7 +430,8 @@ function About({ onNav }: { onNav: (id: string) => void }) {
         <div className="about-visual-story">
           <figure className="about-primary-image">
             <LazyImg
-              src={p3}
+              src={primaryImage}
+              fallbackSrc={DEFAULT_HOMEPAGE_IMAGES.aboutPrimary}
               alt="Detailed manicure artwork with a polished finish"
               className="about-editorial-image"
             />
@@ -433,7 +446,8 @@ function About({ onNav }: { onNav: (id: string) => void }) {
           </div>
           <figure className="about-secondary-image">
             <LazyImg
-              src={p6}
+              src={secondaryImage}
+              fallbackSrc={DEFAULT_HOMEPAGE_IMAGES.aboutSecondary}
               alt="Close-up of decorative nail artistry"
               className="about-editorial-image"
             />
@@ -526,7 +540,7 @@ function Services({ onNav }: { onNav: (id: string, menuItemId?: string) => void 
 }
 
 // ── GALLERY ───────────────────────────────────────────────────────────────────
-function Gallery({ onNav }: { onNav: (id: string) => void }) {
+function Gallery({ onNav, images }: { onNav: (id: string) => void; images: HomepageImages['lookbook'] }) {
   const ref = useReveal()
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
@@ -535,15 +549,19 @@ function Gallery({ onNav }: { onNav: (id: string) => void }) {
   const viewerOpen = selectedIndex !== null
 
   const photos = [
-    { url: IMG.gal[0], alt: 'Detailed pink and floral nail artwork' },
-    { url: IMG.gal[1], alt: 'Close-up of metallic stiletto nail set' },
-    { url: IMG.gal[2], alt: 'Pink and white French-style nail artwork' },
-    { url: IMG.gal[3], alt: 'Decorative stiletto nail set' },
-    { url: IMG.gal[4], alt: 'Bow-themed nail artwork' },
-    { url: IMG.gal[5], alt: 'Detailed patterned nail set' },
-    { url: IMG.gal[6], alt: 'Stiletto nail set with contrasting details' },
-    { url: IMG.gal[7], alt: 'Hand posing with a decorated nail set' },
-  ]
+    { alt: 'Detailed pink and floral nail artwork' },
+    { alt: 'Close-up of metallic stiletto nail set' },
+    { alt: 'Pink and white French-style nail artwork' },
+    { alt: 'Decorative stiletto nail set' },
+    { alt: 'Bow-themed nail artwork' },
+    { alt: 'Detailed patterned nail set' },
+    { alt: 'Stiletto nail set with contrasting details' },
+    { alt: 'Hand posing with a decorated nail set' },
+  ].map((photo, index) => ({
+    ...photo,
+    fallbackUrl: DEFAULT_HOMEPAGE_IMAGES.lookbook[index],
+    url: images[index] || DEFAULT_HOMEPAGE_IMAGES.lookbook[index],
+  }))
 
   useEffect(() => {
     if (!viewerOpen) return
@@ -623,6 +641,7 @@ function Gallery({ onNav }: { onNav: (id: string) => void }) {
               <span className="lookbook-image-wrap">
                 <LazyImg
                   src={photo.url}
+                  fallbackSrc={photo.fallbackUrl}
                   alt={photo.alt}
                   className="lookbook-image"
                 />
@@ -669,9 +688,11 @@ function Gallery({ onNav }: { onNav: (id: string) => void }) {
             ←
           </button>
           <figure className="lookbook-viewer-figure">
-            <img
+            <LazyImg
               src={photos[selectedIndex].url}
+              fallbackSrc={photos[selectedIndex].fallbackUrl}
               alt={photos[selectedIndex].alt}
+              eager
             />
             <figcaption>
               LOOK {String(selectedIndex + 1).padStart(2, '0')} <span>{selectedIndex + 1} / {photos.length}</span>
@@ -1144,6 +1165,43 @@ export default function App() {
   const [active, setActive] = useState('Home')
   const [route, setRoute] = useState<'home' | 'booking' | 'admin'>('home')
   const [initialBookingMenuItemId, setInitialBookingMenuItemId] = useState('')
+  const [homepageImages, setHomepageImages] = useState<HomepageImages>({
+    hero: null,
+    aboutPrimary: null,
+    aboutSecondary: null,
+    lookbook: Array.from({ length: 8 }, () => null),
+  })
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/homepage', { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Homepage images are unavailable.')
+        return response.json() as Promise<HomepageContentResponse>
+      })
+      .then((data) => {
+        const isHomepageImage = (value: unknown): value is string | null =>
+          value === null ||
+          (typeof value === 'string' && value.startsWith('/api/homepage/images/'))
+        if (
+          !data.images ||
+          !isHomepageImage(data.images.hero) ||
+          !isHomepageImage(data.images.aboutPrimary) ||
+          !isHomepageImage(data.images.aboutSecondary) ||
+          !Array.isArray(data.images.lookbook) ||
+          data.images.lookbook.length !== 8 ||
+          !data.images.lookbook.every(isHomepageImage)
+        ) {
+          throw new Error('Homepage image configuration is invalid.')
+        }
+        setHomepageImages(data.images)
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return
+        console.error('Using the bundled homepage image fallbacks.', error)
+      })
+    return () => controller.abort()
+  }, [])
 
   // Persist theme
   useEffect(() => {
@@ -1156,6 +1214,9 @@ export default function App() {
   }, [dark])
 
   const toggle = useCallback(() => setDark(d => !d), [])
+  const heroImage = homepageImages.hero || DEFAULT_HOMEPAGE_IMAGES.hero
+  const aboutPrimaryImage = homepageImages.aboutPrimary || DEFAULT_HOMEPAGE_IMAGES.aboutPrimary
+  const aboutSecondaryImage = homepageImages.aboutSecondary || DEFAULT_HOMEPAGE_IMAGES.aboutSecondary
 
   const onNav = useCallback((id: string, menuItemId?: string) => {
     if (id === 'Booking') {
@@ -1204,11 +1265,19 @@ export default function App() {
           <AdminPage onExit={() => { setRoute('home'); setActive('Home') }} />
         ) : route === 'home' ? (
           <>
-            <Hero onNav={onNav} />
-            <About onNav={onNav} />
+            <Hero
+              onNav={onNav}
+              image={heroImage}
+              fallbackImage={DEFAULT_HOMEPAGE_IMAGES.hero}
+            />
+            <About
+              onNav={onNav}
+              primaryImage={aboutPrimaryImage}
+              secondaryImage={aboutSecondaryImage}
+            />
             <WhyUs onNav={onNav} />
             <Services onNav={onNav} />
-            <Gallery onNav={onNav} />
+            <Gallery onNav={onNav} images={homepageImages.lookbook} />
             <Testimonials />
             <Policies />
             <Contact />

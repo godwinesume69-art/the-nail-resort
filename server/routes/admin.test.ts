@@ -6,7 +6,7 @@ import express from 'express'
 import { test } from 'node:test'
 import adminRouter from './admin.js'
 
-test('booking and price-menu admin endpoints remain protected by admin authentication', async (context) => {
+test('booking, schedule, homepage, and price-menu endpoints remain protected by admin authentication', async (context) => {
   const app = express()
   app.use(express.json())
   app.use('/api/admin', adminRouter)
@@ -19,10 +19,20 @@ test('booking and price-menu admin endpoints remain protected by admin authentic
   const protectedRequests: Array<[string, string, string?]> = [
     ['PATCH', '/api/admin/bookings/TNS-261129-7Q4K2M8N/status', JSON.stringify({ action: 'confirm_booking' })],
     ['GET', '/api/admin/bookings/TNS-261129-7Q4K2M8N'],
+    ['DELETE', '/api/admin/bookings/TNS-261129-7Q4K2M8N'],
     ['GET', '/api/admin/menu'],
     ['POST', '/api/admin/menu', JSON.stringify({})],
     ['PATCH', '/api/admin/menu/507f1f77bcf86cd799439011', JSON.stringify({})],
     ['DELETE', '/api/admin/menu/507f1f77bcf86cd799439011'],
+    ['GET', '/api/admin/schedule'],
+    ['PUT', '/api/admin/schedule/settings', JSON.stringify({})],
+    ['PUT', '/api/admin/schedule/overrides/2026-12-07', JSON.stringify({ closed: true })],
+    ['POST', '/api/admin/schedule/overrides/2026-12-07/blocks', JSON.stringify({})],
+    ['DELETE', '/api/admin/schedule/overrides/2026-12-07'],
+    ['DELETE', '/api/admin/schedule/overrides/2026-12-07/blocks/507f1f77bcf86cd799439011'],
+    ['GET', '/api/admin/homepage'],
+    ['POST', '/api/admin/homepage/images/hero'],
+    ['DELETE', '/api/admin/homepage/images/hero'],
   ]
 
   for (const [method, path, body] of protectedRequests) {
